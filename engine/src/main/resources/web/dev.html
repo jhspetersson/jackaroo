@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jackaroo – developer console</title>
+<style>
+  body { margin: 0; background: #0d1117; color: #d0d7de; font: 13px/1.45 ui-monospace, Consolas, Menlo, monospace; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 8px 12px; background: #161b22; border-bottom: 1px solid #30363d; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  header b { font-size: 14px; }
+  label { cursor: pointer; user-select: none; }
+  button { font: inherit; background: #21262d; color: inherit; border: 1px solid #30363d; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+  #table { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; padding: 8px 12px; border-bottom: 1px solid #30363d; }
+  .p { border: 1px solid #30363d; border-left-width: 5px; border-radius: 6px; padding: 5px 8px; }
+  .p.cur { background: #1c2330; }
+  .p .cards { font-size: 15px; color: #fff; }
+  #log { flex: 1; overflow: auto; padding: 6px 12px; white-space: pre-wrap; word-break: break-word; }
+  .e { border-bottom: 1px solid #161b22; padding: 1px 0; }
+  .t { color: #6e7681; } .c { display: inline-block; min-width: 46px; font-weight: 700; }
+  .GAME .c { color: #f0883e; } .DEAL .c { color: #a371f7; } .HANDS .c { color: #58a6ff; }
+  .TURN .c { color: #8b949e; } .BOT .c { color: #3fb950; } .MOVE .c { color: #f2cc60; } .NET .c { color: #6e7681; } .CHAT .c { color: #ff9bce; }
+  .red { color: #ff7b72; }
+</style>
+</head>
+<body>
+<header>
+  <b>Jackaroo dev console</b> <span id="st">connecting…</span>
+  <span id="filters"></span>
+  <label><input type="checkbox" id="follow" checked> follow</label>
+  <button id="clear">clear</button>
+</header>
+<div id="table"></div>
+<div id="log"></div>
+<script>
+const CATS = ['GAME', 'DEAL', 'HANDS', 'TURN', 'BOT', 'MOVE', 'CHAT', 'NET'];
+const COLORS = ['#e5484d', '#3b82f6', '#f2b90f', '#2fa66a'], CN = ['Red', 'Blue', 'Yellow', 'Green'];
+const on = Object.fromEntries(CATS.map(c => [c, true]));
+const log = document.getElementById('log'), entries = [];
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const cards = t => esc(t).replace(/(1[02]|[2-9AJK])[♥♦]/g, '<span class="red">$&</span>');
+CATS.forEach(c => {
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox" checked> ${c} `;
+  l.firstChild.onchange = e => { on[c] = e.target.checked; redraw(); };
+  document.getElementById('filters').appendChild(l);
+});
+function row(m) {
+  const d = document.createElement('div');
+  d.className = 'e ' + m.cat;
+  d.innerHTML = `<span class="t">${new Date(m.time).toLocaleTimeString()}</span> <span class="c">${m.cat}</span> ${cards(m.msg)}`;
+  return d;
+}
+function redraw() { log.innerHTML = ''; entries.forEach(m => { if (on[m.cat]) log.appendChild(row(m)); }); scroll(); }
+function scroll() { if (document.getElementById('follow').checked) log.scrollTop = log.scrollHeight; }
+function table(t) {
+  document.getElementById('table').innerHTML = t.names.map((n, i) =>
+    `<div class="p${t.phase === 'PLAY' && t.current === i ? ' cur' : ''}" style="border-left-color:${COLORS[i]}">
+      <b>${esc(n)}</b> [${CN[i]}] ${t.human[i] ? 'human' : 'bot'}${t.dealer === i ? ' · dealer' : ''}${t.phase === 'PLAY' && t.current === i ? ' · TO PLAY' : ''}
+      <div class="cards">${cards(t.hands[i].join(' ')) || '–'}</div>
+      <div class="t">marbles: ${t.pos[i].join(' ')}</div></div>`).join('') +
+    `<div class="t" style="grid-column:1/-1">phase ${t.phase} · ${t.deck} cards in deck</div>`;
+}
+function connect() {
+  const ws = new WebSocket('ws://' + location.host + '/ws-dev');
+  let first = true;
+  ws.onopen = () => { document.getElementById('st').textContent = 'live'; entries.length = 0; log.innerHTML = ''; };
+  ws.onclose = () => { document.getElementById('st').textContent = 'disconnected – retrying'; setTimeout(connect, 1500); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'table') return table(m);
+    entries.push(m);
+    if (entries.length > 6000) entries.splice(0, 1000);
+    if (on[m.cat]) { log.appendChild(row(m)); scroll(); }
+  };
+}
+document.getElementById('clear').onclick = () => { entries.length = 0; log.innerHTML = ''; };
+connect();
+</script>
+</body>
+</html>

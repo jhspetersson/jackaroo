@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#10262b">
+<title>Jackaroo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="helpBtn" class="round" aria-label="Rules">☰</button>
+    <span class="title">Jackaroo</span>
+    <span id="conn" class="conn off">connecting…</span>
+  </header>
+
+  <section id="lobby" hidden>
+    <h2>Take a seat</h2>
+    <p id="lobbyInfo"></p>
+    <input id="name" maxlength="14" placeholder="Your name" autocomplete="off">
+    <div id="seats"></div>
+    <p class="hint">Opposite seats are partners: Red + Yellow play against Blue + Green. Empty seats are filled by bots.</p>
+  </section>
+
+  <section id="table" hidden>
+    <div id="boardWrap">
+      <div id="turnTok" hidden></div>
+      <svg id="board" viewBox="-104 -104 208 208"></svg>
+      <div class="seat c0"></div><div class="seat c1"></div><div class="seat c2"></div><div class="seat c3"></div>
+    </div>
+    <div id="feed"></div>
+    <div id="status"></div>
+    <div id="opts"></div>
+    <div id="hand"></div>
+    <form id="chat" autocomplete="off">
+      <input id="msg" maxlength="200" placeholder="Message everyone…" enterkeyhint="send">
+      <button type="submit" class="round" aria-label="Send">➤</button>
+      <button type="button" id="histBtn" class="round" aria-label="Chat history">💬</button>
+    </form>
+  </section>
+
+  <div id="hist" class="modal" hidden><div class="box">
+    <h2>Table chat &amp; moves</h2>
+    <div id="histList"></div>
+    <button id="histClose">Close</button>
+  </div></div>
+
+  <div id="over" class="modal" hidden><div class="box">
+    <h2 id="overTitle"></h2><p id="overText"></p>
+    <button id="againBtn">Play again</button>
+  </div></div>
+
+  <canvas id="endFx" hidden></canvas>
+
+  <div id="help" class="modal" hidden><div class="box">
+    <h2>How to play</h2>
+    <p><b>Goal.</b> Bring all four of your marbles out of the base, around the track and into your safe zone. Your partner sits opposite; the first team with all eight marbles home wins. Once your own marbles are home you play your partner's.</p>
+    <p><b>Deal.</b> The deck is dealt in rounds of 4, 4 and 5 cards each. Turns pass counter-clockwise, one card per turn. Marbles travel clockwise.</p>
+    <p><b>Getting started.</b> A marble leaves the base only with a King or an Ace and lands on your start hole (the coloured square). Until you have a marble on the track, most cards can't be played.</p>
+    <h3>Cards</h3>
+    <table>
+      <tr><td>A</td><td>Bring a marble out of the base, or move 1 or 11</td></tr>
+      <tr><td>K</td><td>Bring a marble out of the base – nothing else. Unplayable when your base is empty</td></tr>
+      <tr><td>12</td><td>Move 12 (the Queen)</td></tr>
+      <tr><td>J</td><td>Swap one of your marbles with another player's marble on the track. It never moves a marble</td></tr>
+      <tr><td>10</td><td>Move 10, or burn: the next player must discard a card of their choice instead of playing</td></tr>
+      <tr><td>7</td><td>Move 7, or split the 7 between two of your marbles. If your last marble gets home with less than 7, the rest moves a partner's marble of your choice</td></tr>
+      <tr><td>5</td><td>Move any marble on the track 5 – yours, your partner's or an opponent's</td></tr>
+      <tr><td>-4</td><td>Move 4 backwards (the Four)</td></tr>
+      <tr><td>2 3 6 8 9</td><td>Move that many holes</td></tr>
+    </table>
+    <h3>Moving</h3>
+    <ul>
+      <li>Landing on a marble of another colour sends it back to its base. You can't land on your own colour.</li>
+      <li>A marble can't pass a marble of its own colour, and can't pass two marbles in one move.</li>
+      <li>A marble on its own start hole is protected: others can't capture it, pass it or swap it away.</li>
+      <li>You can't bring a marble out while one of your own stands on your start hole.</li>
+    </ul>
+    <h3>Safe zone</h3>
+    <ul>
+      <li>At your entrance a marble always turns into the safe zone; it never carries on round the track. If the card is too big to fit, that marble can't use it.</li>
+      <li>A marble can't enter while an opponent's marble sits on the entrance hole.</li>
+      <li>Marbles in a safe zone can't be captured, swapped or jumped over.</li>
+      <li>A 5 played on your partner's marble also turns it into their safe zone.</li>
+    </ul>
+    <h3>Discarding</h3>
+    <p>If none of your cards can be played, or you were burned by a 10, you must discard one card and your turn ends. Your cards and the status line turn <span class="red">red</span> when this happens.</p>
+    <h3>Talking to your bot partner</h3>
+    <p>When your partner is a bot, it obeys these chat messages. Everyone sees the chat, so the opponents learn from it too – bots included.</p>
+    <table>
+      <tr><td>?</td><td>Your partner tells its cards (also: <b>cards</b>)</td></tr>
+      <tr><td>have 6?</td><td>It answers yes or no</td></tr>
+      <tr><td>have 3</td><td>You tell the table you hold that card; opposing bots take it into account (only if it is true)</td></tr>
+      <tr><td>move</td><td>On its next turn it moves the marble on its start hole, or its only marble on the track</td></tr>
+      <tr><td>use 3</td><td>On its next turn it plays that card (also: <b>go 3</b> or just <b>3</b>). Ace = a, ace, 1, 11 · Queen = q, 12 · King = k · Jack = j · Four = 4, -4</td></tr>
+    </table>
+    <h3>On screen</h3>
+    <ul>
+      <li>The player whose turn it is has a pulsing gold ring.</li>
+      <li>Playable cards glow gold; cards you can't use are shaded.</li>
+      <li>Press and hold a card to see where it can take your marbles. A red <b>kill</b> tag means the card can capture a marble right now; the victims are crossed out while you hold. A green <b>safe</b> tag means it can take a marble into a safe zone.</li>
+      <li>A discarded card flies to the pile spinning and stays outlined in red.</li>
+      <li>Tap a card, then a marble. When there is only one choice it is played for you.</li>
+      <li>Messages typed at the bottom are seen by everyone; the 💬 button shows the history.</li>
+    </ul>
+    <button id="helpClose">Close</button>
+  </div></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
