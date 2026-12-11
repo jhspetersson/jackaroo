@@ -390,7 +390,9 @@ function render() {
     t.className = 'seat c' + local(seat) + (turnSeat === seat && !passing ? ' turn' : '') + (s.online[seat] ? '' : ' offline');
     t.innerHTML = `<div class="av" style="background:${COLORS[seat]}"><span>${faceOf(s, seat)}</span>` +
       `<i class="cnt">${s.counts[seat]}</i><i class="team${seat % 2 ? ' b' : ''}">${seat % 2 ? 'B' : 'A'}</i></div>` +
-      `<div class="nm">${esc(s.names[seat])}${s.dealer === seat ? ' ●' : ''}</div>`;
+      `<div class="nm">${esc(s.names[seat])}${s.dealer === seat ? ' ●' : ''}</div>` +
+      // hit by a 10: everyone sees who has to throw a card away (once the turn marker has reached them)
+      (s.burn && s.phase === 'PLAY' && s.current === seat && turnSeat === seat && !passing ? '<div class="burnTag">DISCARD</div>' : '');
     if (keep) t.appendChild(keep);
   }
 
@@ -490,6 +492,11 @@ function render() {
     };
     hand.appendChild(d);
   });
+  if (mine && s.burn) {
+    const warn = document.createElement('div');
+    warn.className = 'burnWarn'; warn.textContent = 'DISCARD';
+    hand.appendChild(warn);
+  }
 
   checkOver();
   syncTurn();

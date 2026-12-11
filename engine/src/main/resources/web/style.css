@@ -127,3 +127,10 @@ button.round { width: 38px; height: 38px; padding: 0; border-radius: 50%; backgr
 @keyframes winPop { from { transform: scale(.3); opacity: 0; } }
 @keyframes winBounce { to { transform: translateY(-5px) scale(1.06); } }
 @keyframes loseDrop { 0% { transform: translateY(-60px); opacity: 0; } 55% { transform: translateY(0); opacity: 1; } 66% { transform: translateX(-9px); } 77% { transform: translateX(8px); } 88% { transform: translateX(-4px); } 100% { transform: none; } }
+
+/* burned by a 10 */
+.burnTag, .burnWarn { background: #e0201f; color: #fff; font-weight: 800; letter-spacing: 1.2px; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.55); pointer-events: none; animation: burnPulse .9s ease-in-out infinite alternate; }
+.burnTag { position: absolute; left: 50%; top: 14px; margin-left: -40px; width: 80px; text-align: center; font-size: 13px; padding: 2px 0; transform: rotate(-9deg); z-index: 2; }
+#hand { position: relative; }
+.burnWarn { position: absolute; left: 50%; top: -12px; margin-left: -70px; width: 140px; text-align: center; font-size: 19px; padding: 3px 0; z-index: 3; }
+@keyframes burnPulse { to { box-shadow: 0 0 0 3px rgba(255,90,82,.55), 0 0 18px 6px rgba(255,60,50,.8); } }

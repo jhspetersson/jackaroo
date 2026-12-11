@@ -19,7 +19,7 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
     private val rng = Random(System.nanoTime())
     private val names = Array(4) { "Bot ${Board.COLOURS[it]}" }
     private val human = BooleanArray(4)
-    /** Picture each human chose in the lobby (an index into the client's list); -1 = none, as for bots. */
+    /** Picture of each player (an index into the client's list): humans choose in the lobby, bots get one when the game starts. */
     private val avatars = IntArray(4) { -1 }
     private val tokens = arrayOfNulls<String>(4)
     private val seatConn = arrayOfNulls<WsConn>(4)
@@ -188,6 +188,9 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
     }
 
     private fun startGame() {
+        // bots take pictures too, different from every human's and from each other's
+        for (seat in 0..3) if (!human[seat] && avatars[seat] < 0)
+            avatars[seat] = (0 until AVATARS).filter { it !in avatars }.random(rng)
         val g = Game(rng, names) { cat, msg -> dev.log(cat, msg) }
         game = g
         shownPos = null
