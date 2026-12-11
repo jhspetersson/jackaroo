@@ -35,13 +35,15 @@ class MainActivity : Activity() {
         fun label(text: String, size: Float = 16f) = TextView(this).apply { this.text = text; textSize = size; setPadding(0, pad / 2, 0, pad / 4) }
 
         col.addView(label("Jackaroo Server", 26f))
-        col.addView(label("Host a 4-player game on this phone. One or two people join from a web browser on the same Wi-Fi; bots play the other seats.", 14f))
+        col.addView(label("Host a 4-player game on this phone. One to four people join from a web browser on the same Wi-Fi; bots play the other seats.", 14f))
 
         col.addView(label("Human players"))
         humans = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         humans.addView(RadioButton(this).apply { id = 1; text = "1 player" })
         humans.addView(RadioButton(this).apply { id = 2; text = "2 players – same team, against two bots" })
         humans.addView(RadioButton(this).apply { id = 3; text = "2 players – opposing teams, each with a bot partner" })
+        humans.addView(RadioButton(this).apply { id = 4; text = "3 players – one of them partners a bot" })
+        humans.addView(RadioButton(this).apply { id = 5; text = "4 players – no bots" })
         humans.check(1)
         col.addView(humans)
 
@@ -93,7 +95,7 @@ class MainActivity : Activity() {
         startForegroundService(Intent(this, ServerService::class.java)
             .putExtra(ServerService.EXTRA_PORT, port)
             .putExtra(ServerService.EXTRA_DEV, devSwitch.isChecked)
-            .putExtra(ServerService.EXTRA_HUMANS, minOf(humans.checkedRadioButtonId, 2))
+            .putExtra(ServerService.EXTRA_HUMANS, when (humans.checkedRadioButtonId) { 1 -> 1; 4 -> 3; 5 -> 4; else -> 2 })
             .putExtra(ServerService.EXTRA_TOGETHER, humans.checkedRadioButtonId != 3))
         info.text = "Starting…"
     }
@@ -116,9 +118,9 @@ class MainActivity : Activity() {
             return
         }
         devSwitch.isChecked = s.devMode
-        humans.check(if (s.humans < 2) 1 else if (s.together) 2 else 3)
+        humans.check(when { s.humans < 2 -> 1; s.humans == 3 -> 4; s.humans >= 4 -> 5; s.together -> 2; else -> 3 })
         val ips = ServerService.addresses
-        val sb = StringBuilder("Server is running (${if (s.humans < 2) "1 human player" else if (s.together) "2 human players, same team" else "2 human players, opposing teams"}).\n\n")
+        val sb = StringBuilder("Server is running (${if (s.humans < 2) "1 human player" else if (s.humans > 2) "${s.humans} human players" else if (s.together) "2 human players, same team" else "2 human players, opposing teams"}).\n\n")
         if (ips.isEmpty()) sb.append("No Wi-Fi address found. Connect this phone to Wi-Fi or turn on its hotspot, then restart the server.\n")
         else {
             sb.append("Open in a browser on the same network:\n")

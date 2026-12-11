@@ -1,6 +1,6 @@
 package jackaroo.server
 
-/** Desktop runner (for development without a phone). Flags: --dev  --port=8080  --humans=1|2  --teams=together|versus (two humans: partners or opponents)  --bot-delay=2400 */
+/** Desktop runner (for development without a phone). Flags: --dev  --port=8080  --humans=1..4  --teams=together|versus (two humans: partners or opponents)  --bot-delay=2400 */
 fun main(args: Array<String>) {
     val dev = "--dev" in args
     val port = args.firstOrNull { it.startsWith("--port=") }?.substringAfter('=')?.toIntOrNull() ?: 8080

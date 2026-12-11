@@ -198,7 +198,7 @@ object Rules {
             val target = Board.next(seat)
             if (s.hands[target].isEmpty()) return
             val text = "Burn: ${Board.COLOURS[target]} must discard a card instead of playing"
-            add(Kind.BURN, listOf("o:$text"), emptyList(), text)
+            add(Kind.BURN, listOf("o:Make ${Board.COLOURS[target]} discard"), emptyList(), text)
         }
 
         when (card.rank) {
@@ -217,7 +217,10 @@ object Rules {
                     }
                 }
             }
-            10 -> { forward(10); burn() } // move 10, or make the next player discard
+            10 -> { // the player first chooses what the 10 is for: move 10 holes, or make the next player discard
+                for (m in mine) walk(pos, m, 10, true)?.let { add(Kind.MOVE, listOf("o:Move 10", "m:$m"), listOf(it)) }
+                burn()
+            }
             4 -> for (m in mine) walkBack(pos, m, 4)?.let { add(Kind.MOVE, listOf("m:$m", "o:Back 4"), listOf(it)) }
             5 -> {
                 forward(5)

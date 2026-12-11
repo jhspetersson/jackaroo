@@ -325,7 +325,7 @@ function renderLobby() {
   $('#lobbyInfo').textContent = seated
     ? `You are ${CNAMES[l.seat]}. Waiting for ${l.needed - l.joined} more player(s) to join…`
     : `${l.joined} of ${l.needed} player(s) joined. The game starts when everyone is seated.`
-      + (l.needed > 1 ? (l.together ? ' Both players are on the same team.' : ' The two players are on opposing teams, each with a bot partner.') : '');
+      + (l.needed === 2 ? (l.together ? ' Both players are on the same team.' : ' The two players are on opposing teams, each with a bot partner.') : '');
   $('#name').hidden = seated;
   if (!$('#name').value && localStorage.jk_name) $('#name').value = localStorage.jk_name;
   const box = $('#seats');
@@ -355,8 +355,8 @@ function advance() {
     }
     const toks = [...new Set(c.map(m => m.picks[path.length]))];
     // nothing to choose: a lone marble is picked automatically, and so is a lone option once a marble is involved
-    // (bringing a marble out or burning with a 10 also needs no confirmation when it is all the card can do)
-    if (toks.length === 1 && (toks[0][0] === 'm' || path.length > 0 || c[0].kind === 'EXIT' || c[0].kind === 'BURN' || c[0].kind === 'DISCARD')) { path.push(toks[0]); continue; }
+    // (bringing a marble out, or a 10 whose only use is to make the next player discard, needs no confirmation either)
+    if (toks.length === 1 && (toks[0][0] === 'm' || path.length > 0 || c[0].kind === 'EXIT' || c[0].kind === 'MOVE' || c[0].kind === 'BURN' || c[0].kind === 'DISCARD')) { path.push(toks[0]); continue; }
     break;
   }
   render();

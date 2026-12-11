@@ -102,12 +102,12 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
 
     /**
      * Whether a human may still sit here. In a two-human game the first player picks freely; the second gets
-     * the partner seat ([together]) or one of the two opposing seats.
+     * the partner seat ([together]) or one of the two opposing seats. With one, three or four humans any free seat will do.
      */
     private fun open(s: Int): Boolean {
         if (human[s]) return false
         val first = human.indexOf(true)
-        return first < 0 || humansNeeded < 2 || (Board.team(s) == Board.team(first)) == together
+        return first < 0 || humansNeeded != 2 || (Board.team(s) == Board.team(first)) == together
     }
 
     private fun say(text: String, seat: Int = -1) {
@@ -303,15 +303,15 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
  * The whole server: static web client, player WebSocket (/ws) and, only in developer mode,
  * the log console (/dev, /ws-dev).
  */
-/** [together]: with two humans, whether they are partners (true) or play against each other, each with a bot partner. */
+/** [humans]: 1 to 4 people, bots take the remaining seats. [together]: with two humans, whether they are partners (true) or play against each other, each with a bot partner. */
 class GameServer(val port: Int, val devMode: Boolean, val humans: Int, val together: Boolean = true, botDelayMs: Long = 2400, sink: (String) -> Unit) {
     val log = DevLog(devMode, sink)
-    private val session = GameSession(humans.coerceIn(1, 2), together, log, botDelayMs)
+    private val session = GameSession(humans.coerceIn(1, 4), together, log, botDelayMs)
     private val net = HttpWsServer(port, ::http, ::ws)
 
     fun start() {
         net.start()
-        log.info("Jackaroo server listening on port $port (dev mode ${if (devMode) "ON" else "off"}, $humans human player(s)${if (humans > 1) if (together) ", same team" else ", opposing teams" else ""})")
+        log.info("Jackaroo server listening on port $port (dev mode ${if (devMode) "ON" else "off"}, $humans human player(s)${if (humans == 2) if (together) ", same team" else ", opposing teams" else ""})")
     }
 
     fun stop() { net.stop(); session.shutdown() }
