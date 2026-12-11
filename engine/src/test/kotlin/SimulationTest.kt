@@ -50,6 +50,21 @@ class SimulationTest {
     }
 
     @Test
+    fun botKeepsItsTenWhenTheNextPlayerIsAlreadyDiscarding() {
+        val s = GameState()
+        s.pos[0] = 30                                   // Red has a marble that can move 10
+        val ten = Card(10, Suit.S)
+        s.hands[0].add(ten); s.hands[3].add(Card(2, Suit.H))   // Green (an opponent) plays after Red
+        val moves = Rules.legal(s, 0)
+        // Green is known to be discarding for lack of a playable card, so the 10 is better spent on moving
+        s.stuck[3] = true
+        assertEquals(jackaroo.engine.Kind.MOVE, Bot.choose(s, 0, moves) {}.kind)
+        // with no marble to move, burning is still legal and gets played
+        s.pos[0] = Board.BASE
+        assertEquals(jackaroo.engine.Kind.BURN, Bot.choose(s, 0, Rules.legal(s, 0)) {}.kind)
+    }
+
+    @Test
     fun botGamesFinishAndKeepInvariants() {
         var totalTurns = 0
         repeat(150) { n ->

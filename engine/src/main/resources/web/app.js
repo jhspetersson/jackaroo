@@ -217,11 +217,28 @@ function fxEl(cls, html) {
   $('#boardWrap').appendChild(d);
   return d;
 }
-function glide(d, frames, ms, done) {
+function glide(d, frames, ms, done, delay) {
   fxBusy++;
   const end = () => { d.remove(); if (done) done(); fxBusy--; if (state) { drawPile(); syncTurn(); checkOver(); } };
-  if (!d.animate) { setTimeout(end, ms); return; }
-  d.animate(frames, { duration: ms, easing: 'cubic-bezier(.35,.6,.3,1)', fill: 'forwards' }).onfinish = end;
+  if (!d.animate) { setTimeout(end, ms + (delay || 0)); return; }
+  d.animate(frames, { duration: ms, delay: delay || 0, easing: 'cubic-bezier(.35,.6,.3,1)', fill: 'both' }).onfinish = end;
+}
+// a new deal: face-down cards fly one by one from the middle of the table to each player, in turn order
+const DEAL_MS = 380, DEAL_GAP = 70;
+let dealsSeen = null, dealing = false;   // dealsSeen: null = just loaded the page, so there is nothing to animate
+function dealFx(s, wait) {
+  const p = pileXY(), k = p[2] * 23.4 / 54, rounds = Math.max(...s.counts);
+  let i = 0;
+  dealing = true;
+  for (let r = 0; r < rounds; r++) for (let j = 0; j < 4; j++) {
+    const seat = (s.current - j + 4) % 4, b = avXY(seat), last = r === rounds - 1 && j === 3;
+    const at = `translate(${b[0]}px,${b[1]}px) scale(${k * .6}) rotate(200deg)`;
+    glide(fxEl('back', ''), [
+      { transform: `translate(${p[0]}px,${p[1]}px) scale(${k}) rotate(0deg)`, opacity: 1 },
+      { transform: at, opacity: 1, offset: .85 },
+      { transform: at, opacity: 0 }
+    ], DEAL_MS, last ? () => { dealing = false; render(); } : null, wait + i++ * DEAL_GAP);
+  }
 }
 function pileXY() {
   const r = svg.getBoundingClientRect(), w = $('#boardWrap').getBoundingClientRect();
@@ -310,7 +327,7 @@ function connect() {
     const m = JSON.parse(e.data);
     // the server was restarted (possibly with a newer client): reload instead of running stale code
     if (m.boot) { if (boot && boot !== m.boot) { location.reload(); return; } boot = m.boot; }
-    if (m.t === 'lobby') { lobby = m; state = null; fxV = -1; renderLobby(); }
+    if (m.t === 'lobby') { lobby = m; state = null; fxV = -1; dealsSeen = 0; renderLobby(); }
     else if (m.t === 'state') {
       const fresh = !state || state.v !== m.v;
       state = m; lobby = null;
@@ -397,12 +414,18 @@ function render() {
   }
 
   // centre: discard pile with the last played card on top
+  let flew = false;
   if (fxV !== s.v) {
     const known = fxV >= 0;          // nothing to animate from on the first state after loading or the lobby
     fxV = s.v;
     const disc = s.lastKind === 'DISCARD';
-    if (known && s.last >= 0 && s.top && s.top !== pileTop) flyCard(s.last, s.top, s.burn ? s.current : -1, disc);
+    if (known && s.last >= 0 && s.top && s.top !== pileTop) { flyCard(s.last, s.top, s.burn ? s.current : -1, disc); flew = true; }
     else { pileTop = s.top; pileRed = disc && !!s.top; }
+  }
+  if (s.deals !== dealsSeen) {
+    const show = dealsSeen !== null && s.phase === 'PLAY';
+    dealsSeen = s.deals;
+    if (show) dealFx(s, flew ? FLY_MS : 0);   // the round's last card lands first
   }
   drawPile();
 
@@ -469,7 +492,8 @@ function render() {
   // hand
   const hand = $('#hand');
   hand.innerHTML = '';
-  hand.className = mine && (allDiscard || s.burn) ? 'discard' : '';
+  hand.style.visibility = dealing ? 'hidden' : '';   // your cards turn up when the deal has gone round
+  hand.className = (mine && (allDiscard || s.burn) ? 'discard' : '') + (mine && s.burn ? ' burned' : '');
   const order = [...s.hand].sort((a, b) => rankOf(a) - rankOf(b) || suitOf(a).localeCompare(suitOf(b)));
   const playable = new Set((s.moves || []).map(m => m.card));
   const killers = new Set(hints().filter(m => m.kills.length).map(m => m.card));

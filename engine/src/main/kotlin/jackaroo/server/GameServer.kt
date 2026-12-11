@@ -194,6 +194,7 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
         val g = Game(rng, names) { cat, msg -> dev.log(cat, msg) }
         game = g
         shownPos = null
+        shownDeals = -1
         feed.clear()
         intel.clear(); orders.fill(-1); intelDeal = -1
         g.start()
@@ -224,13 +225,16 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
         return (if (moved) longest + 150 else 0) + 750
     }
     private var shownPos: IntArray? = null
+    private var shownDeals = -1
 
     private fun afterChange() {
         val g = game ?: return
         syncIntel(g)
         version++
         // plus the card flying to the table and, after a 10, the burn flying to its victim
-        val anim = animMs(shownPos, g.s.pos) + 500 + if (g.s.burn) 800 else 0
+        // ... and a fresh deal being handed round
+        val anim = animMs(shownPos, g.s.pos) + 500 + (if (g.s.burn) 800 else 0) + (if (g.deals != shownDeals) 1900 else 0)
+        shownDeals = g.deals
         shownPos = g.s.pos.clone()
         if (lastSaid != g.lastEvent) say(g.lastEvent)
         if (dev.enabled) {
@@ -294,7 +298,7 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
         v["hand"] = if (seat >= 0) s.hands[seat].map { it.id } else emptyList<String>()
         v["current"] = s.current; v["dealer"] = s.dealer; v["phase"] = s.phase.name
         v["burn"] = s.burn; v["top"] = s.discard.lastOrNull()?.id; v["deck"] = s.deck.size
-        v["feed"] = feed.takeLast(50); v["winner"] = s.winner; v["last"] = g.playedBy; v["lastKind"] = g.playedKind?.name
+        v["feed"] = feed.takeLast(50); v["winner"] = s.winner; v["deals"] = g.deals; v["last"] = g.playedBy; v["lastKind"] = g.playedKind?.name
         v["colour"] = if (seat >= 0) s.colourOf(seat) else -1
         fun view(i: Int, m: Move) = mapOf("i" to i, "card" to m.card.id, "kind" to m.kind.name, "picks" to m.picks,
             "dests" to m.steps.map { listOf(it.marble, it.to) }, "kills" to m.steps.flatMap { it.kills })

@@ -81,6 +81,11 @@ class GameState {
     /** The current player was hit by a 10 and must discard a card of their choice. */
     var burn = false
     var winner = -1
+    /**
+     * Public knowledge: on their latest turn of this deal the player discarded because no card was playable
+     * (not because of a 10). Until the board changes for them, they will most likely just discard again.
+     */
+    val stuck = BooleanArray(4)
 
     fun finished(seat: Int) = (0..3).all { pos[seat * 4 + it] >= Board.SAFE }
 
@@ -309,6 +314,7 @@ class Game(private val rng: Random, val names: Array<String>, private val log: (
         s.phase = Phase.PLAY
         s.current = Board.next(s.dealer)
         s.burn = false
+        s.stuck.fill(false)
         cache = null
         lastSeat = -1
         lastEvent = "New deal: $n cards each. ${names[s.current]} starts"
@@ -328,6 +334,7 @@ class Game(private val rng: Random, val names: Array<String>, private val log: (
         s.discard.add(move.card)
         val col = s.colourOf(seat)
         Rules.apply(s.pos, move.steps)
+        if (move.kind != Kind.DISCARD) s.stuck[seat] = false else if (!s.burn) s.stuck[seat] = true
         s.burn = false
         val killed = move.steps.flatMap { it.kills }
         var text = "${names[seat]} played ${move.card}: " + when (move.kind) {

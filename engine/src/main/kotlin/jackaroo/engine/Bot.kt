@@ -82,9 +82,14 @@ object Bot {
             val score = when (mv.kind) {
                 Kind.DISCARD -> { why = "discard, card worth $keep"; -keep }
                 Kind.BURN -> {
-                    val enemy = Board.team(Board.next(seat)) != team
-                    val gain = if (enemy) 6.0 else -10.0
-                    why = "burn ${if (enemy) "opponent +6" else "partner -10"}, cardCost -${keep * 0.5}"
+                    val next = Board.next(seat)
+                    val enemy = Board.team(next) != team
+                    // Burning someone who would discard anyway achieves nothing: they are known to have no
+                    // playable card (they just discarded for that reason, or their whole hand is known).
+                    val idle = enemy && (s.stuck[next] ||
+                        (intel != null && intel.full[next] && intel.cards[next].all { Rules.movesFor(s, next, it).isEmpty() }))
+                    val gain = if (!enemy) -10.0 else if (idle) 0.0 else 6.0
+                    why = "burn ${if (!enemy) "partner -10" else if (idle) "opponent who has nothing to play anyway +0" else "opponent +6"}, cardCost -${keep * 0.5}"
                     gain - keep * 0.5
                 }
                 else -> {

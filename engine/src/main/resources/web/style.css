@@ -51,6 +51,7 @@ button.round { width: 38px; height: 38px; padding: 0; border-radius: 50%; backgr
 .fx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4; will-change: transform; }
 .fx.card { margin: -39px 0 0 -27px; transition: none; cursor: default; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
 .fx.card.disc { background: #ffdedb; box-shadow: 0 0 0 4px #e0201f, 0 0 18px 6px rgba(224,32,31,.85); }
+.fx.back { width: 54px; height: 78px; margin: -39px 0 0 -27px; border-radius: 8px; border: 4px solid #fbfaf5; background: repeating-linear-gradient(45deg, #1d5c8f 0 6px, #174a75 6px 12px); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .fx.flame { width: 44px; height: 44px; margin: -22px 0 0 -22px; font-size: 34px; line-height: 44px; text-align: center; filter: drop-shadow(0 0 7px #ff7a00); }
 #turnTok { position: absolute; left: 0; top: 0; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; pointer-events: none; z-index: 3;
   border: 4px solid #ffe27a; box-shadow: 0 0 18px 8px rgba(255,226,122,.9), inset 0 0 12px 3px rgba(255,226,122,.7); }
@@ -132,5 +133,7 @@ button.round { width: 38px; height: 38px; padding: 0; border-radius: 50%; backgr
 .burnTag, .burnWarn { background: #e0201f; color: #fff; font-weight: 800; letter-spacing: 1.2px; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.55); pointer-events: none; animation: burnPulse .9s ease-in-out infinite alternate; }
 .burnTag { position: absolute; left: 50%; top: 14px; margin-left: -40px; width: 80px; text-align: center; font-size: 13px; padding: 2px 0; transform: rotate(-9deg); z-index: 2; }
 #hand { position: relative; }
-.burnWarn { position: absolute; left: 50%; top: -12px; margin-left: -70px; width: 140px; text-align: center; font-size: 19px; padding: 3px 0; z-index: 3; }
+/* the banner gets its own strip above the cards (room for a raised, selected card too), so it never covers them */
+#hand.burned { padding-top: 52px; }
+.burnWarn { position: absolute; left: 50%; top: 0; margin-left: -70px; width: 140px; height: 30px; line-height: 26px; text-align: center; font-size: 18px; z-index: 3; }
 @keyframes burnPulse { to { box-shadow: 0 0 0 3px rgba(255,90,82,.55), 0 0 18px 6px rgba(255,60,50,.8); } }
