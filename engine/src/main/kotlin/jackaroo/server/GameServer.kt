@@ -19,6 +19,8 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
     private val rng = Random(System.nanoTime())
     private val names = Array(4) { "Bot ${Board.COLOURS[it]}" }
     private val human = BooleanArray(4)
+    /** Picture each human chose in the lobby (an index into the client's list); -1 = none, as for bots. */
+    private val avatars = IntArray(4) { -1 }
     private val tokens = arrayOfNulls<String>(4)
     private val seatConn = arrayOfNulls<WsConn>(4)
     private val clients = LinkedHashMap<WsConn, String?>()
@@ -132,6 +134,8 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
 
     fun shutdown() { exec.shutdownNow() }
 
+    private companion object { const val AVATARS = 12 }
+
     private fun run(block: () -> Unit) {
         try {
             exec.execute { try { block() } catch (e: Throwable) { dev.info("ERROR $e\n${e.stackTraceToString()}") } }
@@ -159,6 +163,7 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
                 if (g != null || token == null || s !in 0..3 || !open(s) || token in tokens) { sendView(c); return }
                 val name = ((m["name"] as? String) ?: "").filter { it >= ' ' }.trim().take(14).ifEmpty { "Player ${s + 1}" }
                 human[s] = true; tokens[s] = token; names[s] = name; seatConn[s] = c
+                avatars[s] = (m["avatar"] as? Double)?.toInt()?.takeIf { it in 0 until AVATARS } ?: -1
                 dev.info("$name joined as ${Board.COLOURS[s]} (${human.count { it }}/$humansNeeded humans)")
                 if (human.count { it } >= humansNeeded) startGame() else broadcast()
             }
@@ -273,7 +278,7 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
         if (g == null) {
             c.send(Json.write(mapOf(
                 "t" to "lobby", "boot" to boot, "seat" to seat, "names" to names.toList(), "taken" to human,
-                "needed" to humansNeeded, "joined" to human.count { it },
+                "needed" to humansNeeded, "joined" to human.count { it }, "avatars" to avatars,
                 "open" to (0..3).map { open(it) }, "together" to together,
             )))
             return
@@ -281,7 +286,7 @@ class GameSession(private val humansNeeded: Int, private val together: Boolean, 
         val s = g.s
         val v = LinkedHashMap<String, Any?>()
         v["t"] = "state"; v["boot"] = boot; v["v"] = version; v["seat"] = seat
-        v["names"] = names.toList(); v["human"] = human; v["online"] = online
+        v["names"] = names.toList(); v["avatars"] = avatars; v["human"] = human; v["online"] = online
         v["pos"] = s.pos; v["counts"] = s.hands.map { it.size }
         v["hand"] = if (seat >= 0) s.hands[seat].map { it.id } else emptyList<String>()
         v["current"] = s.current; v["dealer"] = s.dealer; v["phase"] = s.phase.name

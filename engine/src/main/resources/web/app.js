@@ -5,6 +5,11 @@ const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['#e3131f', '#1650f0', '#ffd400', '#0c9c4c'];
 const shade = (hex, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
 const CNAMES = ['Red', 'Blue', 'Yellow', 'Green'];
+// pictures a player can choose in the lobby; the server only stores the index (keep the count in step with GameSession.AVATARS)
+const AVATARS = [['🐢', 'Turtle'], ['🪴', 'Monstera'], ['🐶', 'Dog'], ['🐱', 'Cat'], ['🍾', 'Bottle'], ['🍷', 'Glass of wine'],
+  ['📱', 'Mobile phone'], ['💻', 'Computer'], ['🌙', 'Moon'], ['🌸', 'Flower'], ['🦙', 'Alpaca'], ['🧀', 'Cheese']];
+const faceOf = (s, seat) => { const a = AVATARS[s.avatars ? s.avatars[seat] : -1]; return a ? a[0] : esc((s.names[seat].replace(/^Bot /, '') || '?')[0].toUpperCase()); };
+let avatar = localStorage.jk_avatar === undefined ? Math.floor(Math.random() * 12) : +localStorage.jk_avatar;
 const SUITS = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const RANKS = { 1: 'A', 4: '-4', 11: 'J', 13: 'K' };   // the queen is shown as 12, which is what it moves; a 4 only moves backwards
 const HINTS = { 1: 'out · 1 · 11', 13: 'out', 11: 'swap', 10: '10 · burn', 7: 'split', 5: 'any marble', 4: 'back 4' };
@@ -328,14 +333,24 @@ function renderLobby() {
       + (l.needed === 2 ? (l.together ? ' Both players are on the same team.' : ' The two players are on opposing teams, each with a bot partner.') : '');
   $('#name').hidden = seated;
   if (!$('#name').value && localStorage.jk_name) $('#name').value = localStorage.jk_name;
+  const pick = $('#avatars');
+  pick.hidden = seated;
+  pick.innerHTML = '';
+  AVATARS.forEach((a, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = a[0]; b.title = a[1]; b.setAttribute('aria-label', a[1]);
+    if (i === avatar) b.className = 'on';
+    b.onclick = () => { avatar = i; localStorage.jk_avatar = i; renderLobby(); };
+    pick.appendChild(b);
+  });
   const box = $('#seats');
   box.innerHTML = '';
   [0, 1, 3, 2].forEach(s => {
     const b = document.createElement('button');
     b.style.background = COLORS[s];
-    b.innerHTML = `${CNAMES[s]}<small>${l.taken[s] ? l.names[s] : 'free'} · team ${s % 2 ? 'Blue/Green' : 'Red/Yellow'}</small>`;
+    b.innerHTML = `${CNAMES[s]}<small>${l.taken[s] ? faceOf(l, s) + ' ' + esc(l.names[s]) : 'free'} · team ${s % 2 ? 'Blue/Green' : 'Red/Yellow'}</small>`;
     b.disabled = !l.open[s] || seated;
-    b.onclick = () => { const n = $('#name').value.trim(); localStorage.jk_name = n; send({ t: 'join', seat: s, name: n }); };
+    b.onclick = () => { const n = $('#name').value.trim(); localStorage.jk_name = n; send({ t: 'join', seat: s, name: n, avatar }); };
     box.appendChild(b);
   });
 }
@@ -373,7 +388,7 @@ function render() {
   for (let seat = 0; seat < 4; seat++) {
     const t = $('.seat.c' + local(seat)), keep = t.querySelector('.bubble');
     t.className = 'seat c' + local(seat) + (turnSeat === seat && !passing ? ' turn' : '') + (s.online[seat] ? '' : ' offline');
-    t.innerHTML = `<div class="av" style="background:${COLORS[seat]}"><span>${esc((s.names[seat].replace(/^Bot /, '') || '?')[0].toUpperCase())}</span>` +
+    t.innerHTML = `<div class="av" style="background:${COLORS[seat]}"><span>${faceOf(s, seat)}</span>` +
       `<i class="cnt">${s.counts[seat]}</i><i class="team${seat % 2 ? ' b' : ''}">${seat % 2 ? 'B' : 'A'}</i></div>` +
       `<div class="nm">${esc(s.names[seat])}${s.dealer === seat ? ' ●' : ''}</div>`;
     if (keep) t.appendChild(keep);
